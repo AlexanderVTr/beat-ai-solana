@@ -1,0 +1,42 @@
+:root {
+  // --- colors css variables start ---
+  --text-color: #ffffff;
+
+  --title-color: #ffffff;
+
+  --bg-color: #000837;
+
+  --form-field-bg-color: #ffffff; /* input, checkbox unchecked */
+  --form-field-filled-bg-color: #7666d7; /* button, checkbox checked */
+  --form-field-border-color: #77787a; /* input, checkbox unchecked */
+  --form-field-error-color: #e14964;
+
+  --input-text-color: #333437;
+  --input-placeholder-color: #bebebe;
+
+  --button-text-color: #ffffff;
+
+  --prize-text-color: #ffffff;
+  --prize-bg-color: #c066d7;
+
+  --gallery-title-color: #ffffff;
+  --gallery-title-bg-color: #7666d7;
+  --gallery-item-text-color: #ffffff;
+  --gallery-item-shader-gradient: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0) 0%,
+    #000 100%
+  );
+
+  --top-shader-gradient: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.24) 0%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  --error-color: #e14964;
+  // --- colors css variables end ---
+
+  // border-radius css variables start
+  --border-radius: 8px;
+  // border-radius css variables end
+}

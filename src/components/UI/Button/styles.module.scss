@@ -1,0 +1,120 @@
+.base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: none;
+  border-radius: 16px;
+  font-weight: 900;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease;
+  position: relative;
+  overflow: hidden;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(8px);
+
+  &::before {
+    content: '';
+    position: absolute;
+    width: 100px;
+    height: 100px;
+    background: radial-gradient(
+      circle at center,
+      rgba(5, 231, 231, 0.35) 0%,
+      transparent 70%
+    );
+    top: calc(var(--highlight-y, -50px) - 50px);
+    left: calc(var(--highlight-x, 90px) - 50px);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .content {
+    position: relative;
+    z-index: 1;
+    color: rgba(255, 255, 255, 0.82);
+    font-weight: 400;
+    font-family: system-ui, -apple-system, sans-serif;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+}
+
+.primary {
+  background: linear-gradient(
+    170deg,
+    rgba(99, 102, 241, 0.85) 0%,
+    rgba(79, 70, 229, 0.85) 50%,
+    rgba(67, 56, 202, 0.85) 100%
+  );
+  color: white;
+}
+
+.secondary {
+  background: rgba(30, 30, 35, 0.5);
+  color: white;
+}
+
+.sm {
+  padding: 8px 16px;
+  height: 36px;
+}
+
+.md {
+  padding: 12px 24px;
+  height: 44px;
+}
+
+.lg {
+  padding: 16px 32px;
+  height: 52px;
+}
+
+.loading {
+  cursor: wait;
+  pointer-events: none;
+
+  .content {
+    opacity: 0;
+  }
+}
+
+.fullWidth {
+  width: 100%;
+}
+
+.spinner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  margin-left: -10px;
+  margin-top: -10px;
+
+  svg {
+    width: 100%;
+    height: 100%;
+    animation: spin 0.8s linear infinite;
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

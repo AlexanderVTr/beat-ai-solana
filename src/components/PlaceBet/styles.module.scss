@@ -1,0 +1,64 @@
+.form {
+  max-width: 400px;
+  margin: 0 auto;
+  padding: 20px;
+  background: #052564;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+
+  .formGroup {
+    margin-bottom: 20px;
+
+    label {
+      display: block;
+      font-size: 16px;
+      color: #f6f8f8;
+      margin-bottom: 4px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      box-sizing: border-box;
+      border: 1px solid #2b4785;
+      border-radius: 6px;
+      font-size: 16px;
+      background: #213b74;
+      color: #ffffff;
+
+      &:focus {
+        outline: none;
+        border-color: #2563eb;
+      }
+    }
+
+    .helper {
+      display: block;
+      font-size: 12px;
+      color: #a8f9f9;
+      margin-top: 4px;
+    }
+  }
+}
+
+.message,
+.status {
+  text-align: center;
+  margin-top: 16px;
+  word-break: break-all;
+}
+
+.betCount {
+  text-align: center;
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: #a8f9f9;
+}
+
+.fullMessage {
+  text-align: center;
+  margin: 0;
+  color: #ffb4b4;
+  font-weight: 600;
+  line-height: 1.4;
+}

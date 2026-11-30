@@ -1,0 +1,15 @@
+@font-face {
+  font-family: 'Proxima Nova';
+  font-style: normal;
+  font-weight: 400; // Define the variable range
+  src: url('../fonts/proximanova_regular.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'Proxima Nova';
+  font-style: normal;
+  font-weight: 900; // Define the variable range
+  src: url('../fonts/proximanova_black.otf') format('opentype');
+}
+
+$primaryFontFamily: 'Proxima Nova', sans-serif;

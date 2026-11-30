@@ -1,0 +1,46 @@
+@use 'variables' as *;
+@use 'fonts' as *;
+
+@mixin text-style($fontFamily, $weight, $font-size, $line-height) {
+  font-family: $fontFamily;
+  font-weight: $weight;
+  font-size: $font-size;
+  line-height: $line-height;
+  margin: $space-none;
+}
+
+.heading-1 {
+  @include text-style($primaryFontFamily, 700, 28px, 40px);
+}
+
+.heading-2 {
+  @include text-style($primaryFontFamily, 700, 20px, 26px);
+}
+
+.heading-3 {
+  @include text-style($primaryFontFamily, 700, 18px, 22px);
+}
+
+.body-1 {
+  @include text-style($primaryFontFamily, 400, 14px, 20px);
+}
+
+.body-2 {
+  @include text-style($primaryFontFamily, 500, 14px, 20px);
+}
+
+.body-3 {
+  @include text-style($primaryFontFamily, 700, 14px, 20px);
+}
+
+.caption-1 {
+  @include text-style($primaryFontFamily, 400, 12px, 14px);
+}
+
+.caption-2 {
+  @include text-style($primaryFontFamily, 700, 12px, 14px);
+}
+
+.text-button {
+  @include text-style($primaryFontFamily, 700, 14px, 20px);
+}

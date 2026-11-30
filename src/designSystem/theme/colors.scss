@@ -1,0 +1,113 @@
+// Base colors
+$primary: #6366f1;
+$primary-light: #818cf8;
+$primary-dark: #4338ca;
+
+$surface-01: #18181b;
+$surface-02: #27272a;
+$surface-03: #3f3f46;
+$surface-04: #52525b;
+
+// Text colors
+$text-primary: rgba(255, 255, 255, 0.95);
+$text-secondary: rgba(255, 255, 255, 0.65);
+$text-tertiary: rgba(255, 255, 255, 0.45);
+
+// Status colors
+$success: #16a34a;
+$success-light: #22c55e;
+$success-dark: #15803d;
+
+$warning: #eab308;
+$warning-light: #facc15;
+$warning-dark: #ca8a04;
+
+$error: #dc2626;
+$error-light: #ef4444;
+$error-dark: #b91c1c;
+
+// Gradients
+$primary-gradient: linear-gradient(
+  170deg,
+  $primary-light 0%,
+  $primary 50%,
+  $primary-dark 100%
+);
+
+$success-gradient: linear-gradient(
+  170deg,
+  $success-light 0%,
+  $success 50%,
+  $success-dark 100%
+);
+
+$warning-gradient: linear-gradient(
+  170deg,
+  $warning-light 0%,
+  $warning 50%,
+  $warning-dark 100%
+);
+
+$error-gradient: linear-gradient(
+  170deg,
+  $error-light 0%,
+  $error 50%,
+  $error-dark 100%
+);
+
+// Modern color palette
+$surface-01: #0a0f1c;
+$surface-02: #111827;
+$surface-03: #1f2937;
+$surface-04: #374151;
+
+$text-primary: #f9fafb;
+$text-secondary: rgba(249, 250, 251, 0.7);
+$text-tertiary: rgba(249, 250, 251, 0.5);
+
+$border-primary: rgba(249, 250, 251, 0.1);
+
+// Vibrant accents
+$accent-primary: #6366f1;
+$accent-secondary: #8b5cf6;
+$accent-tertiary: #ec4899;
+
+// Status colors (solid)
+$error-base: #dc2626;
+$warning-base: #d97706;
+$success-base: #059669;
+
+// Status colors (gradients)
+$error-gradient: linear-gradient(135deg, #dc2626, #ef4444);
+$warning-gradient: linear-gradient(135deg, #d97706, #fbbf24);
+$success-gradient: linear-gradient(135deg, #059669, #10b981);
+
+// Glass effects
+$glass-bg: rgba(17, 24, 39, 0.7);
+$glass-border: rgba(249, 250, 251, 0.1);
+$glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+
+// Gradients
+$gradient-primary: linear-gradient(135deg, $accent-primary, $accent-secondary);
+$gradient-secondary: linear-gradient(
+  135deg,
+  $accent-secondary,
+  $accent-tertiary
+);
+$gradient-dark: linear-gradient(135deg, $surface-02, $surface-03);
+
+// Shadows
+$shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.1);
+$shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+$shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+$shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.1);
+
+// Neomorphic shadows
+$neo-shadow:
+  -5px -5px 10px rgba(255, 255, 255, 0.05),
+  5px 5px 10px rgba(0, 0, 0, 0.5);
+
+// Glow effects
+$glow-primary: 0 0 20px rgba(99, 102, 241, 0.5);
+$glow-secondary: 0 0 20px rgba(139, 92, 246, 0.5);
+$glow-tertiary: 0 0 20px rgba(236, 72, 153, 0.5);

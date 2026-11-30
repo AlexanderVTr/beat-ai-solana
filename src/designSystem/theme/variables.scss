@@ -1,0 +1,26 @@
+// border-radius
+$button-default-border-radius: var(--border-radius);
+$input-default-border-radius: var(--border-radius);
+$image-default-border-radius: var(--border-radius);
+$badge-default-border-radius: var(--border-radius);
+
+// spacing
+$space-none: 0px;
+$space-2x-s: 2px;
+$space-x-s: 4px;
+$space-small: 8px;
+$space-medium: 12px;
+$space-large: 16px;
+$space-x-large: 24px;
+$space-2x-large: 32px;
+$space-3x-large: 40px;
+$space-4x-large: 48px;
+$space-5x-large: 56px;
+$space-6x-large: 64px;
+$space-7x-large: 72px;
+$space-8x-large: 80px;
+
+// screen-sizes
+$sp_bp: 481px;
+
+$content_container_width: 350px;

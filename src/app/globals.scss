@@ -1,0 +1,12 @@
+@use '@/designSystem/theme/resources' as *;
+
+body {
+  margin: $space-none;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+a {
+  text-decoration: none;
+}

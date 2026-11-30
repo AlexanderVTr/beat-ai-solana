@@ -1,0 +1,189 @@
+{
+  "address": "A2qZcwA27WLJNGBHPtq1XM2dNy8TvSV3PK7oLjcxoDV8",
+  "metadata": {
+    "name": "btc_betting",
+    "version": "0.1.0",
+    "spec": "0.1.0"
+  },
+  "instructions": [
+    {
+      "name": "initialize",
+      "discriminator": [175, 175, 109, 31, 13, 152, 155, 237],
+      "accounts": [
+        { "name": "authority", "writable": true, "signer": true },
+        { "name": "game_state", "writable": true },
+        { "name": "system_program", "address": "11111111111111111111111111111111" }
+      ],
+      "args": [
+        { "name": "betting_period", "type": "i64" },
+        { "name": "result_delay", "type": "i64" }
+      ]
+    },
+    {
+      "name": "place_bet",
+      "discriminator": [222, 62, 67, 220, 63, 166, 126, 33],
+      "accounts": [
+        { "name": "player", "writable": true, "signer": true },
+        { "name": "game_state", "writable": true },
+        { "name": "bet", "writable": true },
+        { "name": "system_program", "address": "11111111111111111111111111111111" }
+      ],
+      "args": [
+        { "name": "predicted_price", "type": "u64" },
+        { "name": "bet_index", "type": "u8" },
+        { "name": "amount", "type": "u64" }
+      ]
+    },
+    {
+      "name": "set_ai_prediction",
+      "discriminator": [91, 170, 19, 72, 247, 183, 94, 95],
+      "accounts": [
+        { "name": "authority", "signer": true },
+        { "name": "game_state", "writable": true }
+      ],
+      "args": [{ "name": "ai_prediction", "type": "u64" }]
+    },
+    {
+      "name": "finish_round",
+      "discriminator": [166, 87, 23, 122, 143, 88, 40, 219],
+      "accounts": [
+        { "name": "authority", "writable": true, "signer": true },
+        { "name": "game_state", "writable": true }
+      ],
+      "args": [{ "name": "actual_price", "type": "u64" }]
+    },
+    {
+      "name": "reset_round",
+      "discriminator": [47, 221, 40, 148, 143, 146, 208, 99],
+      "accounts": [
+        { "name": "authority", "signer": true },
+        { "name": "game_state", "writable": true }
+      ],
+      "args": []
+    },
+    {
+      "name": "set_betting_period",
+      "discriminator": [180, 40, 62, 244, 138, 45, 103, 201],
+      "accounts": [
+        { "name": "authority", "signer": true },
+        { "name": "game_state", "writable": true }
+      ],
+      "args": [{ "name": "new_period", "type": "i64" }]
+    },
+    {
+      "name": "set_result_delay",
+      "discriminator": [12, 88, 201, 44, 90, 11, 177, 66],
+      "accounts": [
+        { "name": "authority", "signer": true },
+        { "name": "game_state", "writable": true }
+      ],
+      "args": [{ "name": "new_delay", "type": "i64" }]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Bet",
+      "discriminator": [142, 154, 180, 198, 76, 7, 159, 123]
+    },
+    {
+      "name": "GameState",
+      "discriminator": [144, 94, 208, 172, 248, 99, 111, 150]
+    }
+  ],
+  "events": [
+    {
+      "name": "BetPlaced",
+      "discriminator": [1, 2, 3, 4, 5, 6, 7, 8]
+    },
+    {
+      "name": "NewRoundStarted",
+      "discriminator": [9, 10, 11, 12, 13, 14, 15, 16]
+    },
+    {
+      "name": "RoundResolved",
+      "discriminator": [17, 18, 19, 20, 21, 22, 23, 24]
+    }
+  ],
+  "errors": [
+    { "code": 6000, "name": "BettingPeriodTooShort", "msg": "Betting period is too short" },
+    { "code": 6001, "name": "ResultDelayTooShort", "msg": "Result delay is too short" },
+    { "code": 6002, "name": "InvalidPrediction", "msg": "Invalid prediction price" },
+    { "code": 6003, "name": "BetTooSmall", "msg": "Bet amount is below minimum (0.1 SOL)" },
+    { "code": 6004, "name": "BettingClosed", "msg": "Betting window is closed" },
+    { "code": 6005, "name": "AiPredictionAlreadySet", "msg": "AI prediction already set for this round" },
+    { "code": 6006, "name": "ResultNotReady", "msg": "Result time has not been reached yet" },
+    { "code": 6007, "name": "Unauthorized", "msg": "Unauthorized" },
+    { "code": 6008, "name": "NoBets", "msg": "No bets in this round" },
+    { "code": 6009, "name": "InvalidBetAccount", "msg": "Invalid bet account data" },
+    { "code": 6010, "name": "WrongRound", "msg": "Bet belongs to a different round" },
+    { "code": 6011, "name": "WinnerAccountMissing", "msg": "Winner player account missing in remaining accounts" },
+    { "code": 6012, "name": "TooManyBets", "msg": "Too many bets for this player in the round" }
+  ],
+  "types": [
+    {
+      "name": "Bet",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          { "name": "player", "type": "pubkey" },
+          { "name": "amount", "type": "u64" },
+          { "name": "predicted_price", "type": "u64" },
+          { "name": "round", "type": "u64" },
+          { "name": "bump", "type": "u8" }
+        ]
+      }
+    },
+    {
+      "name": "GameState",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          { "name": "authority", "type": "pubkey" },
+          { "name": "betting_period", "type": "i64" },
+          { "name": "result_delay", "type": "i64" },
+          { "name": "round_number", "type": "u64" },
+          { "name": "current_round_start", "type": "i64" },
+          { "name": "total_bets", "type": "u64" },
+          { "name": "prize_pool", "type": "u64" },
+          { "name": "ai_prediction", "type": "u64" },
+          { "name": "ai_prediction_set", "type": "bool" },
+          { "name": "bump", "type": "u8" }
+        ]
+      }
+    },
+    {
+      "name": "BetPlaced",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          { "name": "round_number", "type": "u64" },
+          { "name": "player", "type": "pubkey" },
+          { "name": "amount", "type": "u64" },
+          { "name": "predicted_price", "type": "u64" }
+        ]
+      }
+    },
+    {
+      "name": "NewRoundStarted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          { "name": "round_number", "type": "u64" },
+          { "name": "start_time", "type": "i64" },
+          { "name": "end_time", "type": "i64" }
+        ]
+      }
+    },
+    {
+      "name": "RoundResolved",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          { "name": "round_number", "type": "u64" },
+          { "name": "actual_price", "type": "u64" },
+          { "name": "total_prize_pool", "type": "u64" }
+        ]
+      }
+    }
+  ]
+}

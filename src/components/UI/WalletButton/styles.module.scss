@@ -1,0 +1,9 @@
+.wrap {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 16px;
+
+  :global(.wallet-adapter-button) {
+    border-radius: 12px !important;
+  }
+}
