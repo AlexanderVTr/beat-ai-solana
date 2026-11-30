@@ -13,6 +13,8 @@ export interface GameStateSnapshot {
   isFull?: boolean
   prizePoolSol: string
   aiPredictionSet: boolean
+  /** On-chain AI BTC price prediction (USD), when set. */
+  aiPrediction: number | null
   bettingPeriod: number
   resultDelay: number
   bettingEnd: number
@@ -34,6 +36,7 @@ export function emptyGameStateSnapshot(): GameStateSnapshot {
     totalBets: 0,
     prizePoolSol: '0.0000',
     aiPredictionSet: false,
+    aiPrediction: null,
     bettingPeriod: 0,
     resultDelay: 0,
     bettingEnd: 0,
@@ -65,6 +68,9 @@ export function gameStateToSnapshot(
     totalBets: Number(state.totalBets),
     prizePoolSol: (Number(state.prizePool) / LAMPORTS_PER_SOL).toFixed(4),
     aiPredictionSet: Boolean(state.aiPredictionSet),
+    aiPrediction: state.aiPredictionSet
+      ? Number(state.aiPrediction)
+      : null,
     bettingPeriod,
     resultDelay,
     bettingEnd,

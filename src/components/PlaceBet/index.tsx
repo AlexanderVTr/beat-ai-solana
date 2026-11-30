@@ -58,11 +58,28 @@ export default function PlaceBet() {
   const totalBets = snapshot?.exists ? snapshot.totalBets : null
   const maxBets = snapshot?.maxBets ?? MAX_BETS_PER_ROUND
   const roundIsFull = Boolean(snapshot?.isFull)
+  const bettingOpen =
+    snapshot?.exists === true && snapshot.phase === 'BETTING_OPEN'
+  const canPlaceBet = bettingOpen && !roundIsFull
+
+  const bettingClosedReason = !snapshot?.exists
+    ? 'Game is not initialized yet. Betting is closed.'
+    : roundIsFull
+      ? `This round is full (${totalBets ?? maxBets}/${maxBets} bets). Betting is closed until the next round.`
+      : snapshot.phase === 'WAITING_RESULT'
+        ? 'Betting window closed. Waiting for the result delay.'
+        : snapshot.phase === 'READY_TO_FINISH'
+          ? 'Betting window closed. Round is ready to finish.'
+          : 'Betting is not open for this round.'
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!wallet.publicKey || !wallet.signTransaction) {
       setStatus('Connect Phantom wallet first')
+      return
+    }
+    if (!canPlaceBet) {
+      setStatus(bettingClosedReason)
       return
     }
 
@@ -124,19 +141,12 @@ export default function PlaceBet() {
     )
   }
 
-  if (roundIsFull) {
-    return (
-      <div className={styles.form}>
-        <p className={styles.fullMessage}>
-          This round is full ({totalBets ?? maxBets}/{maxBets} bets). Betting is
-          closed until the next round.
-        </p>
-      </div>
-    )
-  }
-
   return (
     <form onSubmit={handleSubmit} className={styles.form}>
+      {!canPlaceBet && (
+        <p className={styles.fullMessage}>{bettingClosedReason}</p>
+      )}
+
       <div className={styles.formGroup}>
         <label>Predicted BTC Price (USD)</label>
         <input
@@ -145,7 +155,7 @@ export default function PlaceBet() {
           onChange={(e) => setPredictedPrice(e.target.value)}
           placeholder='e.g. 95000'
           required
-          disabled={isSubmitting}
+          disabled={isSubmitting || !canPlaceBet}
         />
       </div>
 
@@ -158,7 +168,7 @@ export default function PlaceBet() {
           min={MIN_BET_SOL}
           step='0.1'
           required
-          disabled={isSubmitting}
+          disabled={isSubmitting || !canPlaceBet}
         />
         <small className={styles.helper}>Minimum: {MIN_BET_SOL} SOL</small>
       </div>
@@ -176,7 +186,8 @@ export default function PlaceBet() {
         isLoading={isSubmitting}
         loadingText='Placing Bet...'
         isFullWidth
-        disabled={roundIsFull}>
+        disabled={!canPlaceBet || isSubmitting}
+        title={!canPlaceBet ? bettingClosedReason : undefined}>
         Place Bet
       </Button>
 

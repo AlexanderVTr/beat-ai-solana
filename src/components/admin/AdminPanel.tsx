@@ -546,8 +546,8 @@ export function AdminPanel() {
               <span className={styles.statusLabel}>AI prediction</span>
               <span className={styles.statusValue}>
                 {gameExists
-                  ? status?.aiPredictionSet
-                    ? 'Set'
+                  ? status?.aiPredictionSet && status.aiPrediction != null
+                    ? `$${status.aiPrediction.toLocaleString('en-US')}`
                     : 'Not set'
                   : '—'}
               </span>
