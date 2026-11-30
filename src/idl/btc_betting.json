@@ -53,6 +53,15 @@
       "args": [{ "name": "actual_price", "type": "u64" }]
     },
     {
+      "name": "start_round",
+      "discriminator": [144, 144, 43, 7, 193, 42, 217, 215],
+      "accounts": [
+        { "name": "authority", "signer": true },
+        { "name": "game_state", "writable": true }
+      ],
+      "args": []
+    },
+    {
       "name": "reset_round",
       "discriminator": [199, 184, 226, 203, 15, 56, 59, 113],
       "accounts": [
@@ -117,7 +126,8 @@
     { "code": 6009, "name": "InvalidBetAccount", "msg": "Invalid bet account data" },
     { "code": 6010, "name": "WrongRound", "msg": "Bet belongs to a different round" },
     { "code": 6011, "name": "WinnerAccountMissing", "msg": "Winner player account missing in remaining accounts" },
-    { "code": 6012, "name": "TooManyBets", "msg": "Too many bets for this player in the round" }
+    { "code": 6012, "name": "TooManyBets", "msg": "Too many bets for this player in the round" },
+    { "code": 6013, "name": "RoundNotSettled", "msg": "Current round still has bets; finish it before starting the next" }
   ],
   "types": [
     {

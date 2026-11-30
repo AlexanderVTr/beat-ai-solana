@@ -82,7 +82,26 @@ NEXT_PUBLIC_ADMIN_WALLETS=<same list for client UI gating>
 
 OPENAI_API_KEY=
 TAVILY_API_KEY=
+
+# Optional — Yellowstone Geyser gRPC for live GameState updates
+GEYSER_URL=
+GEYSER_TOKEN=
 ```
+
+### Yellowstone Geyser (live GameState)
+
+The app streams the `GameState` PDA over **Yellowstone Geyser gRPC** on the server (`src/lib/solana/geyser.ts`) and pushes updates to the browser via **SSE** (`GET /api/game-state/stream`). Admin, PlaceBet capacity, and round status subscribe through `useGameStateStream`.
+
+| Env | Required | Notes |
+|---|---|---|
+| `GEYSER_URL` | for live stream | gRPC endpoint (e.g. Triton / Helius / local geyser plugin) |
+| `GEYSER_TOKEN` | usually | `x-token` for the provider |
+
+**Without `GEYSER_URL`:** the SSE route returns a one-shot RPC snapshot + `fallback`; the client polls RPC every 15s until a stream is available.
+
+**Local geyser plugin:** run a Solana validator with the [yellowstone-grpc](https://github.com/rpcpool/yellowstone-grpc) geyser plugin, point `GEYSER_URL` at that endpoint, leave token empty if none.
+
+**Check:** open `/` or `/admin`, watch the transport hint (`Live · Geyser` vs `Fallback · RPC`). Mutate game state (place bet / admin action) and confirm UI updates without waiting for a 10–15s poll.
 
 Generate an admin keypair (if needed). The repo ignores `admin-wallet.json`:
 
@@ -147,6 +166,8 @@ Set these environment variables in the Vercel project (Production + Preview as n
 | `ADMIN_SECRET_KEY` | **Secret** | Base58 admin keypair — server only |
 | `OPENAI_API_KEY` | **Secret** | AI prediction |
 | `TAVILY_API_KEY` | **Secret** | Search tool for AI |
+| `GEYSER_URL` | No* | Yellowstone gRPC endpoint (*optional; enables live GameState) |
+| `GEYSER_TOKEN` | **Secret** | Geyser `x-token` when required by the provider |
 
 Never upload `.env` or `admin-wallet.json`. Use the Vercel dashboard / `vercel env add` instead.
 
@@ -155,7 +176,8 @@ Never upload `.env` or `admin-wallet.json`. Use the Vercel dashboard / `vercel e
 - `initialize(betting_period, result_delay)`
 - `place_bet(predicted_price, bet_index, amount)`
 - `set_ai_prediction(ai_prediction)` — authority only
-- `finish_round(actual_price)` — pays closest predictors from prize pool
+- `finish_round(actual_price)` — pays closest predictors from prize pool (does **not** auto-start the next round)
+- `start_round` — admin manually opens the next round after settle
 - `reset_round` — resets timers / AI flag
 - `set_betting_period` / `set_result_delay` — authority only
 

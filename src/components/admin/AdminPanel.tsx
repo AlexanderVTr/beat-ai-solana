@@ -1,18 +1,18 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import { useConnection, useWallet } from '@solana/wallet-adapter-react'
-import type { Connection } from '@solana/web3.js'
+import { useEffect, useState } from 'react'
+import { useWallet } from '@solana/wallet-adapter-react'
 import {
   finishRoundAction,
   initializeGameAction,
   openFinishWindowAction,
   resetRoundAction,
   setAiPredictionAction,
+  startRoundAction,
 } from '@/lib/solana/actions'
 import { isAdminWallet } from '@/lib/auth/admin'
-import { getGameStatePda, LAMPORTS_PER_SOL } from '@/lib/solana/config'
-import { getReadonlyProgram, GameStateAccount } from '@/lib/solana/program'
+import { useGameStateStream } from '@/lib/solana/useGameStateStream'
+import type { RoundPhase } from '@/lib/solana/gameStateSnapshot'
 import { Button } from '@/components/UI/Button'
 import { WalletButton } from '@/components/UI/WalletButton'
 import styles from './AdminPanel.module.scss'
@@ -20,7 +20,6 @@ import styles from './AdminPanel.module.scss'
 const MIN_BETTING_WINDOW_SECS = 60
 const DEFAULT_BETTING_WINDOW_SECS = 86400
 const DEFAULT_RESULT_DELAY_SECS = 3600
-const STATUS_POLL_MS = 10_000
 
 const BETTING_WINDOW_PRESETS = [
   { label: '10 minutes', value: 600 },
@@ -37,23 +36,6 @@ const RESULT_DELAY_PRESETS = [
   { label: '1 hour', value: 3600 },
   { label: '2 hours', value: 7200 },
 ] as const
-
-type RoundPhase = 'BETTING_OPEN' | 'WAITING_RESULT' | 'READY_TO_FINISH'
-
-interface RoundStatus {
-  exists: boolean
-  phase: RoundPhase | null
-  roundNumber: number
-  totalBets: number
-  prizePoolSol: string
-  aiPredictionSet: boolean
-  bettingPeriod: number
-  resultDelay: number
-  bettingEnd: number
-  resultTime: number
-  secondsUntilBettingEnd: number
-  secondsUntilFinish: number
-}
 
 function parsePositiveInt(raw: string): number | null {
   if (!/^\d+$/.test(raw)) return null
@@ -80,58 +62,6 @@ function phaseLabel(phase: RoundPhase | null, exists: boolean): string {
   return 'Unknown'
 }
 
-async function fetchRoundStatus(connection: Connection): Promise<RoundStatus> {
-  const program = getReadonlyProgram(connection)
-  const [pda] = getGameStatePda()
-
-  try {
-    const state = (await program.account.gameState.fetch(
-      pda,
-    )) as GameStateAccount
-    const now = Math.floor(Date.now() / 1000)
-    const start = Number(state.currentRoundStart)
-    const bettingPeriod = Number(state.bettingPeriod)
-    const resultDelay = Number(state.resultDelay)
-    const bettingEnd = start + bettingPeriod
-    const resultTime = bettingEnd + resultDelay
-
-    let phase: RoundPhase
-    if (now < bettingEnd) phase = 'BETTING_OPEN'
-    else if (now < resultTime) phase = 'WAITING_RESULT'
-    else phase = 'READY_TO_FINISH'
-
-    return {
-      exists: true,
-      phase,
-      roundNumber: Number(state.roundNumber),
-      totalBets: Number(state.totalBets),
-      prizePoolSol: (Number(state.prizePool) / LAMPORTS_PER_SOL).toFixed(4),
-      aiPredictionSet: Boolean(state.aiPredictionSet),
-      bettingPeriod,
-      resultDelay,
-      bettingEnd,
-      resultTime,
-      secondsUntilBettingEnd: Math.max(0, bettingEnd - now),
-      secondsUntilFinish: Math.max(0, resultTime - now),
-    }
-  } catch {
-    return {
-      exists: false,
-      phase: null,
-      roundNumber: 0,
-      totalBets: 0,
-      prizePoolSol: '0.0000',
-      aiPredictionSet: false,
-      bettingPeriod: 0,
-      resultDelay: 0,
-      bettingEnd: 0,
-      resultTime: 0,
-      secondsUntilBettingEnd: 0,
-      secondsUntilFinish: 0,
-    }
-  }
-}
-
 function ActionButton({
   title,
   disabled,
@@ -152,12 +82,9 @@ function ActionButton({
 }
 
 export function AdminPanel() {
-  const { connection } = useConnection()
   const { publicKey, connected } = useWallet()
   const [message, setMessage] = useState<string | null>(null)
   const [loading, setLoading] = useState<string | null>(null)
-  const [status, setStatus] = useState<RoundStatus | null>(null)
-  const [statusLoading, setStatusLoading] = useState(true)
   const [nowTick, setNowTick] = useState(() => Math.floor(Date.now() / 1000))
   const [bettingWindowSecs, setBettingWindowSecs] = useState(
     String(DEFAULT_BETTING_WINDOW_SECS),
@@ -168,46 +95,16 @@ export function AdminPanel() {
 
   const walletAddress = publicKey?.toBase58() ?? null
   const isAuthorized = isAdminWallet(walletAddress)
-
-  const refreshStatus = useCallback(async () => {
-    const next = await fetchRoundStatus(connection)
-    setStatus(next)
-    setStatusLoading(false)
-    setNowTick(Math.floor(Date.now() / 1000))
-  }, [connection])
+  const { snapshot, loading: statusLoading, transport, refresh } =
+    useGameStateStream(Boolean(connected && isAuthorized))
 
   useEffect(() => {
-    if (!connected || !isAuthorized) return
-
-    let active = true
-    const tick = () => {
-      fetchRoundStatus(connection)
-        .then((next) => {
-          if (!active) return
-          setStatus(next)
-        })
-        .catch(() => {
-          if (!active) return
-          setStatus(null)
-        })
-        .finally(() => {
-          if (active) setStatusLoading(false)
-        })
-    }
-
-    tick()
-    const pollId = setInterval(tick, STATUS_POLL_MS)
     const clockId = setInterval(
       () => setNowTick(Math.floor(Date.now() / 1000)),
       1000,
     )
-
-    return () => {
-      active = false
-      clearInterval(pollId)
-      clearInterval(clockId)
-    }
-  }, [connected, isAuthorized, connection])
+    return () => clearInterval(clockId)
+  }, [])
 
   const run = async (key: string, fn: (address: string) => Promise<unknown>) => {
     if (!walletAddress) {
@@ -230,7 +127,7 @@ export function AdminPanel() {
       } else {
         setMessage(JSON.stringify(result, null, 2))
       }
-      await refreshStatus()
+      await refresh()
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Action failed')
     } finally {
@@ -287,6 +184,7 @@ export function AdminPanel() {
     )
   }
 
+  const status = snapshot
   const gameExists = status?.exists === true
   const phase = status?.phase ?? null
   const busy = loading !== null
@@ -298,13 +196,20 @@ export function AdminPanel() {
     ? Math.max(0, status.resultTime - nowTick)
     : 0
 
+  const settledReadyForNext =
+    gameExists &&
+    phase === 'READY_TO_FINISH' &&
+    (status?.totalBets ?? 0) === 0
+
   const timeRemainingLabel = !gameExists
     ? '—'
-    : phase === 'BETTING_OPEN'
-      ? `Betting closes in ${formatDuration(secondsUntilBettingEnd)}`
-      : phase === 'WAITING_RESULT'
-        ? `Finish ready in ${formatDuration(secondsUntilFinish)}`
-        : 'Finish available now'
+    : settledReadyForNext
+      ? 'Settled — start next round'
+      : phase === 'BETTING_OPEN'
+        ? `Betting closes in ${formatDuration(secondsUntilBettingEnd)}`
+        : phase === 'WAITING_RESULT'
+          ? `Finish ready in ${formatDuration(secondsUntilFinish)}`
+          : 'Finish available now'
 
   const initDisabled = busy || gameExists
   const initReason = gameExists
@@ -331,14 +236,27 @@ export function AdminPanel() {
       ? 'Finish window is already open — you can Finish Round now.'
       : undefined
 
-  const finishDisabled = busy || !gameExists || phase !== 'READY_TO_FINISH'
+  const finishDisabled =
+    busy ||
+    !gameExists ||
+    phase !== 'READY_TO_FINISH' ||
+    (status?.totalBets ?? 0) === 0
   const finishReason = !gameExists
     ? 'Initialize the game first.'
-    : phase === 'BETTING_OPEN'
-      ? `Finish Round is locked until after the result delay (${formatDuration(secondsUntilFinish)} left). Use Open Finish Window for testing.`
-      : phase === 'WAITING_RESULT'
-        ? `Result delay still running (${formatDuration(secondsUntilFinish)} left). Use Open Finish Window for testing.`
-        : undefined
+    : (status?.totalBets ?? 0) === 0
+      ? 'No open bets in this round. Use Start Round to open the next one.'
+      : phase === 'BETTING_OPEN'
+        ? `Finish Round is locked until after the result delay (${formatDuration(secondsUntilFinish)} left). Use Open Finish Window for testing.`
+        : phase === 'WAITING_RESULT'
+          ? `Result delay still running (${formatDuration(secondsUntilFinish)} left). Use Open Finish Window for testing.`
+          : undefined
+
+  const startDisabled = busy || !settledReadyForNext
+  const startReason = !gameExists
+    ? 'Initialize the game first.'
+    : !settledReadyForNext
+      ? 'Start Round is available after Finish (or when the finish window is open and there are no open bets).'
+      : undefined
 
   const resetDisabled = busy || !gameExists
   const resetReason = !gameExists
@@ -360,73 +278,84 @@ export function AdminPanel() {
       <section className={styles.statusCard} aria-live='polite'>
         <div className={styles.statusHeader}>
           <h2>Current Round</h2>
-          <button
-            type='button'
-            className={styles.refreshBtn}
-            onClick={() => void refreshStatus()}
-            disabled={statusLoading || busy}>
-            Refresh
-          </button>
+          <div className={styles.statusHeaderActions}>
+            <span className={styles.transportHint}>
+              {transport === 'geyser'
+                ? 'Live · Geyser'
+                : transport === 'fallback'
+                  ? 'Fallback · RPC'
+                  : 'Connecting…'}
+            </span>
+            <button
+              type='button'
+              className={styles.refreshBtn}
+              onClick={() => void refresh()}
+              disabled={statusLoading || busy}>
+              Refresh
+            </button>
+          </div>
         </div>
 
         {statusLoading && !status ? (
           <p className={styles.statusLoading}>Loading round status…</p>
         ) : (
-          <>
-            <div className={styles.statusGrid}>
-              <div className={styles.statusItem}>
-                <span className={styles.statusLabel}>Round</span>
-                <span className={styles.statusValue}>
-                  {gameExists ? `#${status?.roundNumber}` : '—'}
-                </span>
-              </div>
-              <div className={styles.statusItem}>
-                <span className={styles.statusLabel}>Status</span>
-                <span
-                  className={`${styles.statusBadge} ${
-                    !gameExists
-                      ? styles.badgeMuted
+          <div className={styles.statusGrid}>
+            <div className={styles.statusItem}>
+              <span className={styles.statusLabel}>Round</span>
+              <span className={styles.statusValue}>
+                {gameExists ? `#${status?.roundNumber}` : '—'}
+              </span>
+            </div>
+            <div className={styles.statusItem}>
+              <span className={styles.statusLabel}>Status</span>
+              <span
+                className={`${styles.statusBadge} ${
+                  !gameExists
+                    ? styles.badgeMuted
+                    : settledReadyForNext
+                      ? styles.badgeReady
                       : phase === 'READY_TO_FINISH'
                         ? styles.badgeReady
                         : phase === 'BETTING_OPEN'
                           ? styles.badgeOpen
                           : styles.badgeWait
-                  }`}>
-                  {phaseLabel(phase, gameExists)}
-                </span>
-              </div>
-              <div className={styles.statusItem}>
-                <span className={styles.statusLabel}>Time remaining</span>
-                <span className={styles.statusValue}>{timeRemainingLabel}</span>
-              </div>
-              <div className={styles.statusItem}>
-                <span className={styles.statusLabel}>Bets / Pool</span>
-                <span className={styles.statusValue}>
-                  {gameExists
-                    ? `${status?.totalBets ?? 0} bets · ${status?.prizePoolSol} SOL`
-                    : '—'}
-                </span>
-              </div>
-              <div className={styles.statusItem}>
-                <span className={styles.statusLabel}>AI prediction</span>
-                <span className={styles.statusValue}>
-                  {gameExists
-                    ? status?.aiPredictionSet
-                      ? 'Set'
-                      : 'Not set'
-                    : '—'}
-                </span>
-              </div>
-              <div className={styles.statusItem}>
-                <span className={styles.statusLabel}>Windows</span>
-                <span className={styles.statusValue}>
-                  {gameExists
-                    ? `${status?.bettingPeriod}s bet · ${status?.resultDelay}s delay`
-                    : '—'}
-                </span>
-              </div>
+                }`}>
+                {settledReadyForNext
+                  ? 'Settled'
+                  : phaseLabel(phase, gameExists)}
+              </span>
             </div>
-          </>
+            <div className={styles.statusItem}>
+              <span className={styles.statusLabel}>Time remaining</span>
+              <span className={styles.statusValue}>{timeRemainingLabel}</span>
+            </div>
+            <div className={styles.statusItem}>
+              <span className={styles.statusLabel}>Bets / Pool</span>
+              <span className={styles.statusValue}>
+                {gameExists
+                  ? `${status?.totalBets ?? 0} bets · ${status?.prizePoolSol} SOL`
+                  : '—'}
+              </span>
+            </div>
+            <div className={styles.statusItem}>
+              <span className={styles.statusLabel}>AI prediction</span>
+              <span className={styles.statusValue}>
+                {gameExists
+                  ? status?.aiPredictionSet
+                    ? 'Set'
+                    : 'Not set'
+                  : '—'}
+              </span>
+            </div>
+            <div className={styles.statusItem}>
+              <span className={styles.statusLabel}>Windows</span>
+              <span className={styles.statusValue}>
+                {gameExists
+                  ? `${status?.bettingPeriod}s bet · ${status?.resultDelay}s delay`
+                  : '—'}
+              </span>
+            </div>
+          </div>
         )}
       </section>
 
@@ -479,7 +408,8 @@ export function AdminPanel() {
         <h2>Round Actions</h2>
         <p className={styles.sectionHint}>
           Set the AI entry while betting is open. Finish settles with the live
-          CoinGecko BTC price after betting window + result delay.
+          CoinGecko BTC price. After finish, use Start Round to open the next
+          one (no auto-start).
         </p>
         <div className={styles.actions}>
           <ActionButton
@@ -511,6 +441,15 @@ export function AdminPanel() {
               void run('finish', (address) => finishRoundAction(address))
             }>
             Finish Round
+          </ActionButton>
+          <ActionButton
+            isLoading={loading === 'start'}
+            disabled={startDisabled}
+            title={startReason}
+            onClick={() =>
+              void run('start', (address) => startRoundAction(address))
+            }>
+            Start Round
           </ActionButton>
         </div>
       </section>

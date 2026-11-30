@@ -149,6 +149,30 @@ export type BtcBetting = {
       ]
     },
     {
+      "name": "startRound",
+      "discriminator": [
+        144,
+        144,
+        43,
+        7,
+        193,
+        42,
+        217,
+        215
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "gameState",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "resetRound",
       "discriminator": [
         199,
@@ -365,6 +389,11 @@ export type BtcBetting = {
       "code": 6012,
       "name": "tooManyBets",
       "msg": "Too many bets for this player in the round"
+    },
+    {
+      "code": 6013,
+      "name": "roundNotSettled",
+      "msg": "Current round still has bets; finish it before starting the next"
     }
   ],
   "types": [

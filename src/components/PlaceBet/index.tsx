@@ -1,14 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { BN } from '@coral-xyz/anchor'
 import { useConnection, useWallet } from '@solana/wallet-adapter-react'
 import { AnchorProvider } from '@coral-xyz/anchor'
 import { Button } from '@/components/UI/Button'
-import {
-  assertCanPlaceBetAction,
-  getRoundBetCapacityAction,
-} from '@/lib/solana/actions'
+import { assertCanPlaceBetAction } from '@/lib/solana/actions'
 import {
   findNextBetIndex,
   getBetPda,
@@ -18,6 +15,7 @@ import {
   MIN_BET_SOL,
 } from '@/lib/solana/config'
 import { getProgram, GameStateAccount } from '@/lib/solana/program'
+import { useGameStateStream } from '@/lib/solana/useGameStateStream'
 import styles from './styles.module.scss'
 
 function formatPlaceBetError(error: unknown): string {
@@ -54,36 +52,12 @@ export default function PlaceBet() {
   const [betAmount, setBetAmount] = useState('0.1')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
-  const [totalBets, setTotalBets] = useState<number | null>(null)
-  const [maxBets, setMaxBets] = useState<number>(16)
-  const [roundIsFull, setRoundIsFull] = useState(false)
   const { connection } = useConnection()
   const wallet = useWallet()
-
-  useEffect(() => {
-    let active = true
-
-    const loadCapacity = () => {
-      getRoundBetCapacityAction()
-        .then((capacity) => {
-          if (!active) return
-          setTotalBets(capacity.totalBets)
-          setMaxBets(capacity.maxBets)
-          setRoundIsFull(capacity.isFull)
-        })
-        .catch((error) => {
-          if (!active) return
-          console.error(error)
-        })
-    }
-
-    loadCapacity()
-    const id = setInterval(loadCapacity, 15000)
-    return () => {
-      active = false
-      clearInterval(id)
-    }
-  }, [])
+  const { snapshot, refresh } = useGameStateStream(true)
+  const totalBets = snapshot?.exists ? snapshot.totalBets : null
+  const maxBets = snapshot?.maxBets ?? MAX_BETS_PER_ROUND
+  const roundIsFull = Boolean(snapshot?.isFull)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -97,10 +71,7 @@ export default function PlaceBet() {
 
     try {
       // Backend gate: reject when round already has MAX_BETS_PER_ROUND bets.
-      const capacity = await assertCanPlaceBetAction()
-      setTotalBets(capacity.totalBets)
-      setMaxBets(capacity.maxBets)
-      setRoundIsFull(capacity.isFull)
+      await assertCanPlaceBetAction()
 
       const provider = new AnchorProvider(connection, wallet as never, {
         commitment: 'confirmed',
@@ -137,9 +108,8 @@ export default function PlaceBet() {
         })
         .rpc()
 
-      setTotalBets(capacity.totalBets + 1)
-      setRoundIsFull(capacity.totalBets + 1 >= capacity.maxBets)
       setStatus(`Bet placed (index ${betIndex}): ${signature}`)
+      await refresh()
     } catch (error) {
       console.error(error)
       setStatus(formatPlaceBetError(error))

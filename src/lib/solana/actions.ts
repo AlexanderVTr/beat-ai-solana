@@ -10,6 +10,7 @@ import {
   setAiPredictionOnChain,
   setBettingPeriodOnChain,
   setResultDelayOnChain,
+  startRoundOnChain,
 } from './admin'
 import {
   getGameStatePda,
@@ -168,6 +169,24 @@ export async function resetRoundAction(walletAddress: string) {
   return {
     success: true,
     transactionHash,
+  }
+}
+
+export async function startRoundAction(walletAddress: string) {
+  assertAdminWallet(walletAddress)
+
+  try {
+    const transactionHash = await startRoundOnChain()
+    return {
+      success: true as const,
+      transactionHash,
+    }
+  } catch (error) {
+    return {
+      success: false as const,
+      error:
+        error instanceof Error ? error.message : 'Start round action failed',
+    }
   }
 }
 

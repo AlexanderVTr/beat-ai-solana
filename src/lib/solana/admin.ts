@@ -82,6 +82,20 @@ export async function resetRoundOnChain() {
     .rpc()
 }
 
+export async function startRoundOnChain() {
+  const { provider, keypair } = getAdminProvider()
+  const program = getProgram(provider)
+  const [gameState] = getGameStatePda()
+
+  return program.methods
+    .startRound()
+    .accounts({
+      authority: keypair.publicKey,
+      gameState,
+    })
+    .rpc()
+}
+
 export async function finishRoundOnChain(actualPrice: number) {
   const { provider, keypair, connection } = getAdminProvider()
   const program = getProgram(provider)

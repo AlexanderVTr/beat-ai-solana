@@ -233,19 +233,17 @@ pub mod btc_betting {
             paid_total = paid_total.saturating_add(*share);
         }
 
-        // If the AI won, the whole 98% stays in the game account and rolls
-        // over into the next round. Rounding dust also rolls over.
+        // If the AI won, the whole 98% stays in the game account (and any
+        // rounding dust) until the admin starts the next round via start_round.
         let carry_over = distributable.saturating_sub(paid_total);
         if outcome.ai_won {
             msg!(
-                "AI prediction was closest; {} lamports carried over",
+                "AI prediction was closest; {} lamports remain in prize pool",
                 carry_over
             );
         }
 
         let round_number = state.round_number;
-        state.round_number = state.round_number.checked_add(1).unwrap();
-        state.current_round_start = clock.unix_timestamp;
         state.total_bets = 0;
         state.prize_pool = carry_over;
         state.ai_prediction = 0;
@@ -256,6 +254,28 @@ pub mod btc_betting {
             actual_price,
             total_prize_pool: pool,
         });
+
+        Ok(())
+    }
+
+    /// Manually begin the next round after the previous one has been settled
+    /// (or its finish window has been reached with no open bets left).
+    pub fn start_round(ctx: Context<AdminOnly>) -> Result<()> {
+        let clock = Clock::get()?;
+        let state = &mut ctx.accounts.game_state;
+        let result_time = state.current_round_start + state.betting_period + state.result_delay;
+        require!(
+            clock.unix_timestamp >= result_time,
+            BettingError::ResultNotReady
+        );
+        require!(state.total_bets == 0, BettingError::RoundNotSettled);
+
+        state.round_number = state.round_number.checked_add(1).unwrap();
+        state.current_round_start = clock.unix_timestamp;
+        state.total_bets = 0;
+        state.ai_prediction = 0;
+        state.ai_prediction_set = false;
+        // prize_pool kept — may hold carry-over from a prior finish_round
 
         emit!(NewRoundStarted {
             round_number: state.round_number,
@@ -447,6 +467,8 @@ pub enum BettingError {
     WinnerAccountMissing,
     #[msg("Too many bets for this player in the round")]
     TooManyBets,
+    #[msg("Current round still has bets; finish it before starting the next")]
+    RoundNotSettled,
 }
 
 #[cfg(test)]

@@ -21,6 +21,7 @@ vi.mock('./admin', () => ({
   initializeGame: vi.fn(),
   resetRoundOnChain: vi.fn(),
   setAiPredictionOnChain: vi.fn(),
+  startRoundOnChain: vi.fn(),
 }))
 
 vi.mock('./program', () => ({
