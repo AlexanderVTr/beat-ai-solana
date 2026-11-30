@@ -1,9 +1,45 @@
 .wrap {
+  position: relative;
+  z-index: 40;
   display: flex;
   justify-content: flex-end;
   margin-bottom: 16px;
 
+  :global(.wallet-adapter-dropdown) {
+    position: relative;
+    z-index: 40;
+  }
+
   :global(.wallet-adapter-button) {
     border-radius: 12px !important;
+    // Opaque blend of Settled blue over admin navy (#052564 + rgba(80,160,255,.22))
+    background: #164086 !important;
+    color: #b7d8ff !important;
+    border: 1px solid #3d6eb8 !important;
+    opacity: 1 !important;
+    backdrop-filter: none !important;
+
+    &:hover {
+      background: #1c4d9c !important;
+    }
+  }
+
+  // Same solid fill as the wallet connect button
+  :global(.wallet-adapter-dropdown-list) {
+    z-index: 50 !important;
+    background: #164086 !important;
+    border: 1px solid #3d6eb8 !important;
+    opacity: 1 !important;
+    backdrop-filter: none !important;
+  }
+
+  :global(.wallet-adapter-dropdown-list-item) {
+    background: #164086 !important;
+    color: #b7d8ff !important;
+    opacity: 1 !important;
+
+    &:hover {
+      background: #1c4d9c !important;
+    }
   }
 }

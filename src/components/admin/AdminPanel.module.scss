@@ -22,6 +22,8 @@
 }
 
 .header {
+  position: relative;
+  z-index: 30;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -36,6 +38,8 @@
 }
 
 .statusCard {
+  position: relative;
+  z-index: 1;
   margin-bottom: 24px;
   padding: 16px 18px;
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -147,14 +151,15 @@
 .section {
   margin-top: 8px;
   padding-top: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .dangerSection {
-  border-top-color: rgba(255, 120, 120, 0.28);
+  // Same divider as other sections — muted, uniform contrast.
+  border-top-color: rgba(255, 255, 255, 0.1);
 
   h2 {
-    color: #ffb4b4;
+    color: rgba(255, 210, 210, 0.78);
   }
 }
 
@@ -166,37 +171,65 @@
 
 .timingFields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
-  margin: 16px 0 4px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin: 14px 0 4px;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.timingRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  min-width: 0;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 0.9rem;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.85rem;
 
   span {
-    opacity: 0.85;
+    opacity: 0.7;
   }
 
   select {
     appearance: none;
+    box-sizing: border-box;
+    width: 100%;
+    height: 36px;
     border: 1px solid rgba(255, 255, 255, 0.25);
     border-radius: 8px;
-    background: #0b1b3d
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23ffffff' d='M1 1l5 5 5-5'/%3E%3C/svg%3E")
+    background: transparent
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23ffffff' fill-opacity='0.7' d='M1 1l5 5 5-5'/%3E%3C/svg%3E")
       right 12px center / 12px no-repeat;
     color: inherit;
-    padding: 10px 36px 10px 12px;
+    padding: 0 36px 0 12px;
     font: inherit;
+    font-size: 0.85rem;
   }
 
   select:disabled {
     opacity: 0.55;
     cursor: not-allowed;
   }
+}
+
+.timingRow .actionWrap {
+  flex: 0 0 auto;
+}
+
+.actionRows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0 4px;
 }
 
 .actions {
@@ -206,8 +239,57 @@
   margin: 16px 0 4px;
 }
 
+.actionRows .actions {
+  margin: 0;
+}
+
 .actionWrap {
   display: inline-flex;
+}
+
+// Match refreshBtn look; keep height aligned with selects (36px).
+.adminBtn {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: inherit !important;
+  font: inherit;
+  font-size: 0.85rem !important;
+  font-weight: 500 !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  transform: none !important;
+
+  &::before {
+    display: none !important;
+  }
+
+  &:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.06) !important;
+    transform: none !important;
+  }
+
+  &:active:not(:disabled) {
+    transform: none !important;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  // Reset nested Button label styles (CSS-module .content).
+  :global(span) {
+    color: inherit;
+    font-weight: 500;
+    letter-spacing: normal;
+    text-transform: none;
+  }
 }
 
 .unauthorized {
@@ -222,12 +304,87 @@
   opacity: 0.7;
 }
 
-.output {
-  margin-top: 24px;
-  background: #0b1b3d;
-  padding: 16px;
-  border-radius: 8px;
-  overflow: auto;
+.toast {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+}
+
+.toastSuccess {
+  background: #143d2a;
+  border-color: #3ecf8e;
+  color: #e8fff3;
+}
+
+.toastError {
+  background: #4a1c1c;
+  border-color: #ff8a8a;
+  color: #ffe8e8;
+}
+
+.toastBody {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toastTitle {
+  display: block;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.toast .toastText {
+  margin: 0;
+  color: inherit;
+  opacity: 1;
   white-space: pre-wrap;
   word-break: break-word;
+  line-height: 1.45;
+  font-size: 0.95rem;
+}
+
+.toastLink {
+  color: #9be7c4;
+  font-weight: 700;
+  text-decoration: underline;
+  word-break: break-all;
+}
+
+.toastError .toastLink {
+  color: #ffc9c9;
+}
+
+.toastDismiss {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.65;
+
+  &:hover {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.08);
+  }
 }

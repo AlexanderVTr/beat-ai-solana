@@ -21,6 +21,22 @@ import { getReadonlyProgram, GameStateAccount } from './program'
 
 const MIN_ONCHAIN_PERIOD_SECS = 60
 
+function validatePeriodSecs(
+  value: number,
+  label: string,
+): { ok: true } | { ok: false; error: string } {
+  if (!Number.isInteger(value) || value <= 0) {
+    return { ok: false, error: `${label} must be a positive integer.` }
+  }
+  if (value < MIN_ONCHAIN_PERIOD_SECS) {
+    return {
+      ok: false,
+      error: `${label} must be at least ${MIN_ONCHAIN_PERIOD_SECS} seconds.`,
+    }
+  }
+  return { ok: true }
+}
+
 function getRoundTiming(state: GameStateAccount) {
   const start = Number(state.currentRoundStart)
   const bettingPeriod = Number(state.bettingPeriod)
@@ -118,10 +134,11 @@ export async function finishRoundAction(
     // Actual settlement price comes from CoinGecko (or override) — not the AI prediction.
     // AI prediction is only used on-chain as a competing price in resolve_round.
     const price = actualPrice ?? Math.round(await getCurrentBTCPrice())
-    const transactionHash = await finishRoundOnChain(price)
+    const transactionHash = String(await finishRoundOnChain(price))
 
     return {
       success: true as const,
+      message: `Finish Round succeeded. Settled at BTC $${price}. Bets cleared; winners paid on-chain.`,
       actualPrice: price,
       transactionHash,
     }
@@ -197,36 +214,76 @@ export async function initializeGameAction(
 ) {
   assertAdminWallet(walletAddress)
 
-  if (
-    !Number.isInteger(bettingPeriod) ||
-    !Number.isInteger(resultDelay) ||
-    bettingPeriod <= 0 ||
-    resultDelay <= 0
-  ) {
-    return {
-      success: false,
-      error: 'Betting window and result delay must be positive integers.',
-    }
+  const bettingCheck = validatePeriodSecs(bettingPeriod, 'Betting window')
+  if (!bettingCheck.ok) {
+    return { success: false as const, error: bettingCheck.error }
   }
 
-  if (bettingPeriod < MIN_ONCHAIN_PERIOD_SECS) {
-    return {
-      success: false,
-      error: `Betting window must be at least ${MIN_ONCHAIN_PERIOD_SECS} seconds.`,
-    }
-  }
-
-  if (resultDelay < MIN_ONCHAIN_PERIOD_SECS) {
-    return {
-      success: false,
-      error: `Result delay must be at least ${MIN_ONCHAIN_PERIOD_SECS} seconds.`,
-    }
+  const delayCheck = validatePeriodSecs(resultDelay, 'Result delay')
+  if (!delayCheck.ok) {
+    return { success: false as const, error: delayCheck.error }
   }
 
   const transactionHash = await initializeGame(bettingPeriod, resultDelay)
 
   return {
-    success: true,
+    success: true as const,
     transactionHash,
+  }
+}
+
+export async function setBettingPeriodAction(
+  walletAddress: string,
+  bettingPeriod: number,
+) {
+  assertAdminWallet(walletAddress)
+
+  const check = validatePeriodSecs(bettingPeriod, 'Betting window')
+  if (!check.ok) {
+    return { success: false as const, error: check.error }
+  }
+
+  try {
+    const transactionHash = await setBettingPeriodOnChain(bettingPeriod)
+    return {
+      success: true as const,
+      bettingPeriod,
+      transactionHash,
+    }
+  } catch (error) {
+    return {
+      success: false as const,
+      error:
+        error instanceof Error
+          ? error.message
+          : 'Failed to set betting period',
+    }
+  }
+}
+
+export async function setResultDelayAction(
+  walletAddress: string,
+  resultDelay: number,
+) {
+  assertAdminWallet(walletAddress)
+
+  const check = validatePeriodSecs(resultDelay, 'Result delay')
+  if (!check.ok) {
+    return { success: false as const, error: check.error }
+  }
+
+  try {
+    const transactionHash = await setResultDelayOnChain(resultDelay)
+    return {
+      success: true as const,
+      resultDelay,
+      transactionHash,
+    }
+  } catch (error) {
+    return {
+      success: false as const,
+      error:
+        error instanceof Error ? error.message : 'Failed to set result delay',
+    }
   }
 }
