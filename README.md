@@ -1,18 +1,37 @@
 # Beat AI Solana
 
-Solana port of `beat-ai`: BTC price betting with Phantom wallet, Anchor program, and AI prediction admin actions.
+Solana port of `beat-ai`: BTC price betting with Phantom wallet, an Anchor on-chain program, and AI prediction admin actions.
 
 ## Structure
 
 ```
 beat-ai-solana/
 ├── programs/btc_betting/   # Anchor program (Rust)
-├── src/                    # Next.js 15 app
-│   ├── components/         # PlaceBet, round status, admin
-│   ├── lib/solana/         # PDA helpers, program client, admin signer
-│   └── idl/                # Program IDL
+├── src/                    # Next.js 16 app (React 19)
+│   ├── app/                # Routes: `/`, `/admin`
+│   ├── components/         # PlaceBet, round status, admin UI
+│   ├── lib/
+│   │   ├── ai/             # LangGraph AI prediction + zod parsing
+│   │   ├── auth/           # Admin wallet allowlist helpers
+│   │   ├── blockchain/     # CoinGecko BTC price
+│   │   └── solana/         # PDA helpers, program client, admin signer, server actions
+│   └── idl/                # Checked-in program IDL (`btc_betting.json` / `.ts`)
+├── vitest.config.ts
 └── Anchor.toml
 ```
+
+## Stack versions (from `package.json` / Anchor)
+
+| Package | Version |
+|---|---|
+| Next.js | `16.4.6` |
+| React / React DOM | `^19.3.1` |
+| `@coral-xyz/anchor` / Anchor toolchain | `0.30.1` |
+| `@solana/web3.js` | `^1.99.0` |
+| zod | `^4.6.7` |
+| vitest | `^5.1.2` |
+| Node | `>=20` (see `engines`) |
+| pnpm | `9.4.0` (`packageManager`) |
 
 ## What changed vs Polygon version
 
@@ -22,12 +41,19 @@ beat-ai-solana/
 | wagmi / viem / ethers | `@solana/web3.js` + wallet-adapter |
 | POL bets | SOL bets (min 0.1) |
 | Moralis price | CoinGecko |
-| Payload admin auth | Simple `/admin` (server keypair) |
+| Payload admin auth | Server `ADMIN_SECRET_KEY` signer + `ADMIN_WALLETS` allowlist |
+
+## App features (current)
+
+- **Admin allowlist** — `/admin` UI and admin server actions require a connected wallet listed in `ADMIN_WALLETS` / `NEXT_PUBLIC_ADMIN_WALLETS`. On-chain instructions are still signed by `ADMIN_SECRET_KEY`.
+- **Max bets per round** — off-chain limit via `MAX_BETS_PER_ROUND` (default `16`). Enforced in PlaceBet UI and `assertCanPlaceBetAction`; **not** enforced by the Solana program (on-chain cap is separate / higher).
+- **AI prediction** — LangGraph + tools; final price validated with **zod** structured output (`aiPredictionSchema`). Invalid AI output throws — no silent CoinGecko fallback.
+- **Tests** — Vitest unit tests for zod AI parsing and max-bets logic (`pnpm test`).
 
 ## Prerequisites
 
 - Node 20+
-- pnpm
+- pnpm 9.4+
 - [Solana CLI](https://docs.solana.com/cli/install-solana-cli-tools)
 - [Anchor 0.30.1](https://www.anchor-lang.com/docs/installation)
 - Phantom wallet
@@ -40,36 +66,59 @@ pnpm install
 cp .env.example .env
 ```
 
-Fill `.env`:
+Fill `.env` (see `.env.example`):
 
 ```env
 NEXT_PUBLIC_SOLANA_RPC_URL=https://api.devnet.solana.com
 NEXT_PUBLIC_SOLANA_NETWORK=devnet
 NEXT_PUBLIC_PROGRAM_ID=<your deployed program id>
+
+MAX_BETS_PER_ROUND=16
+NEXT_PUBLIC_MAX_BETS_PER_ROUND=16
+
 ADMIN_SECRET_KEY=<base58 secret of admin keypair>
+ADMIN_WALLETS=<comma-separated admin public keys>
+NEXT_PUBLIC_ADMIN_WALLETS=<same list for client UI gating>
+
 OPENAI_API_KEY=
 TAVILY_API_KEY=
 ```
 
-Generate admin keypair (if needed):
+Generate an admin keypair (if needed). The repo ignores `admin-wallet.json`:
 
 ```bash
-solana-keygen new -o admin.json
-# export secret as base58 for ADMIN_SECRET_KEY
+solana-keygen new -o admin-wallet.json
+# export the secret as base58 for ADMIN_SECRET_KEY
+# put the public key into ADMIN_WALLETS / NEXT_PUBLIC_ADMIN_WALLETS
 ```
+
+## Scripts (`package.json`)
+
+| Script | What it runs |
+|---|---|
+| `pnpm dev` | Next.js dev server |
+| `pnpm build` / `pnpm start` | Production build / serve |
+| `pnpm lint` | ESLint |
+| `pnpm test` / `pnpm test:watch` | Vitest |
+| `pnpm anchor:build` | `anchor build` |
+| `pnpm anchor:deploy` | `anchor deploy` |
+
+> Note: `idl:sync` is declared in `package.json` but `scripts/sync-idl.mjs` is not present yet. The IDL used by the app lives under `src/idl/`.
 
 ## Deploy program
 
 ```bash
 solana config set --url devnet
 solana airdrop 2
-anchor build
+pnpm anchor:build
 anchor keys list   # copy program id into declare_id!, Anchor.toml, .env
-anchor build
-anchor deploy
+pnpm anchor:build
+pnpm anchor:deploy
 ```
 
-Then open `/admin` → **Initialize Game**.
+(`Anchor.toml` provider cluster is `devnet`.)
+
+Then open `/admin` with an allowlisted wallet → **Initialize Game**.
 
 ## Run app
 
@@ -77,8 +126,8 @@ Then open `/admin` → **Initialize Game**.
 pnpm dev
 ```
 
-- `/` — place bets, BTC price, round status  
-- `/admin` — initialize, set AI prediction, finish/reset round  
+- `/` — place bets, BTC price, round status (respects max-bets limit)
+- `/admin` — initialize, set AI prediction, finish/reset round (wallet allowlist gated)
 
 ## Program instructions
 
@@ -87,6 +136,7 @@ pnpm dev
 - `set_ai_prediction(ai_prediction)` — authority only
 - `finish_round(actual_price)` — pays closest predictors from prize pool
 - `reset_round` — resets timers / AI flag
+- `set_betting_period` / `set_result_delay` — authority only
 
 PDA seeds:
 
