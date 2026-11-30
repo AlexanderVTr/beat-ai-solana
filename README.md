@@ -129,6 +129,27 @@ pnpm dev
 - `/` — place bets, BTC price, round status (respects max-bets limit)
 - `/admin` — initialize, set AI prediction, finish/reset round (wallet allowlist gated)
 
+## Deploy to Vercel (readiness)
+
+Next.js apps deploy to Vercel without a custom `vercel.json`. The GitHub repo is public (`AlexanderVTr/beat-ai-solana`); link it in the Vercel dashboard or with the Vercel CLI (`vercel link` / `vercel`) when you are ready — **do not put secrets in git**.
+
+Set these environment variables in the Vercel project (Production + Preview as needed):
+
+| Variable | Public? | Notes |
+|---|---|---|
+| `NEXT_PUBLIC_SOLANA_RPC_URL` | Yes | e.g. `https://api.devnet.solana.com` |
+| `NEXT_PUBLIC_SOLANA_NETWORK` | Yes | e.g. `devnet` |
+| `NEXT_PUBLIC_PROGRAM_ID` | Yes | Deployed program id |
+| `MAX_BETS_PER_ROUND` | No | Off-chain cap (default `16`) |
+| `NEXT_PUBLIC_MAX_BETS_PER_ROUND` | Yes | Same value for PlaceBet UI |
+| `ADMIN_WALLETS` | No* | Comma-separated admin public keys (*keys are public data, but keep list intentional) |
+| `NEXT_PUBLIC_ADMIN_WALLETS` | Yes | Same list for client UI gating |
+| `ADMIN_SECRET_KEY` | **Secret** | Base58 admin keypair — server only |
+| `OPENAI_API_KEY` | **Secret** | AI prediction |
+| `TAVILY_API_KEY` | **Secret** | Search tool for AI |
+
+Never upload `.env` or `admin-wallet.json`. Use the Vercel dashboard / `vercel env add` instead.
+
 ## Program instructions
 
 - `initialize(betting_period, result_delay)`

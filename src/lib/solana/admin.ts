@@ -146,3 +146,31 @@ export async function initializeGame(
     })
     .rpc()
 }
+
+export async function setBettingPeriodOnChain(newPeriod: number) {
+  const { provider, keypair } = getAdminProvider()
+  const program = getProgram(provider)
+  const [gameState] = getGameStatePda()
+
+  return program.methods
+    .setBettingPeriod(new BN(newPeriod))
+    .accounts({
+      authority: keypair.publicKey,
+      gameState,
+    })
+    .rpc()
+}
+
+export async function setResultDelayOnChain(newDelay: number) {
+  const { provider, keypair } = getAdminProvider()
+  const program = getProgram(provider)
+  const [gameState] = getGameStatePda()
+
+  return program.methods
+    .setResultDelay(new BN(newDelay))
+    .accounts({
+      authority: keypair.publicKey,
+      gameState,
+    })
+    .rpc()
+}

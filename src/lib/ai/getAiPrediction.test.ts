@@ -6,14 +6,6 @@ import {
 import * as getCurrentBTCPriceModule from '@/lib/blockchain/getCurrentBTCPrice'
 
 describe('aiPredictionSchema', () => {
-  it('accepts a valid price-only response', () => {
-    const result = aiPredictionSchema.safeParse({ price: 95_000 })
-    expect(result.success).toBe(true)
-    if (result.success) {
-      expect(result.data.price).toBe(95_000)
-    }
-  })
-
   it('accepts a full valid response', () => {
     const result = aiPredictionSchema.safeParse({
       price: 97_250.5,
@@ -23,13 +15,37 @@ describe('aiPredictionSchema', () => {
     expect(result.success).toBe(true)
   })
 
+  it('accepts empty factors array', () => {
+    const result = aiPredictionSchema.safeParse({
+      price: 95_000,
+      confidence: 50,
+      factors: [],
+    })
+    expect(result.success).toBe(true)
+  })
+
   it('rejects missing price', () => {
-    const result = aiPredictionSchema.safeParse({ confidence: 50 })
+    const result = aiPredictionSchema.safeParse({
+      confidence: 50,
+      factors: [],
+    })
+    expect(result.success).toBe(false)
+  })
+
+  it('rejects missing confidence (strict required fields)', () => {
+    const result = aiPredictionSchema.safeParse({
+      price: 95_000,
+      factors: [],
+    })
     expect(result.success).toBe(false)
   })
 
   it('rejects non-numeric price', () => {
-    const result = aiPredictionSchema.safeParse({ price: '95000' })
+    const result = aiPredictionSchema.safeParse({
+      price: '95000',
+      confidence: 50,
+      factors: [],
+    })
     expect(result.success).toBe(false)
   })
 
@@ -41,14 +57,13 @@ describe('aiPredictionSchema', () => {
     expect(result.success).toBe(false)
   })
 
-  it('rejects non-positive price', () => {
-    expect(aiPredictionSchema.safeParse({ price: 0 }).success).toBe(false)
-    expect(aiPredictionSchema.safeParse({ price: -1 }).success).toBe(false)
-  })
-
   it('rejects confidence out of range', () => {
     expect(
-      aiPredictionSchema.safeParse({ price: 90_000, confidence: 120 }).success,
+      aiPredictionSchema.safeParse({
+        price: 90_000,
+        confidence: 120,
+        factors: [],
+      }).success,
     ).toBe(false)
   })
 })
@@ -59,8 +74,30 @@ describe('parseAiPrediction', () => {
   })
 
   it('returns a rounded price for valid payloads', () => {
-    expect(parseAiPrediction({ price: 95_000.4 })).toBe(95_000)
-    expect(parseAiPrediction({ price: 95_000.6 })).toBe(95_001)
+    expect(
+      parseAiPrediction({
+        price: 95_000.4,
+        confidence: 50,
+        factors: [],
+      }),
+    ).toBe(95_000)
+    expect(
+      parseAiPrediction({
+        price: 95_000.6,
+        confidence: 80,
+        factors: ['momentum'],
+      }),
+    ).toBe(95_001)
+  })
+
+  it('throws when price is not positive', () => {
+    expect(() =>
+      parseAiPrediction({
+        price: 0,
+        confidence: 50,
+        factors: [],
+      }),
+    ).toThrow(/price must be positive/)
   })
 
   it('throws an explicit error for malformed payloads', () => {

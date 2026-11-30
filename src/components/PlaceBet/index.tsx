@@ -10,13 +10,44 @@ import {
   getRoundBetCapacityAction,
 } from '@/lib/solana/actions'
 import {
+  findNextBetIndex,
   getBetPda,
   getGameStatePda,
   LAMPORTS_PER_SOL,
+  MAX_BETS_PER_ROUND,
   MIN_BET_SOL,
 } from '@/lib/solana/config'
 import { getProgram, GameStateAccount } from '@/lib/solana/program'
 import styles from './styles.module.scss'
+
+function formatPlaceBetError(error: unknown): string {
+  if (!(error instanceof Error)) return 'Failed to place bet'
+
+  const message = error.message || 'Failed to place bet'
+
+  // Phantom / wallet-adapter rejection (often misread as a program failure)
+  if (/User rejected|rejected the request/i.test(message)) {
+    return 'Transaction rejected in the wallet. Approve the request in Phantom to place the bet.'
+  }
+
+  // Re-init of an existing bet PDA (same wallet + round + index)
+  if (/already in use|custom program error: 0x0|account.*exist/i.test(message)) {
+    return 'This wallet already has a bet at that slot. Retry — the app will use the next free bet index.'
+  }
+
+  // Anchor program errors include Error Code / Error Message lines
+  const anchorMsg = message.match(/Error Message:\s*(.+)/i)?.[1]?.trim()
+  if (anchorMsg) return `Bet rejected by program: ${anchorMsg}`
+
+  const anchorCode = message.match(/Error Code:\s*(\w+)/i)?.[1]
+  if (anchorCode) return `Bet rejected by program (${anchorCode})`
+
+  if (/Unable to simulate|cancelled during simulation/i.test(message)) {
+    return 'Phantom could not simulate the transaction. Often this means the bet account already exists for this wallet — refresh and try again.'
+  }
+
+  return message
+}
 
 export default function PlaceBet() {
   const [predictedPrice, setPredictedPrice] = useState('')
@@ -87,12 +118,15 @@ export default function PlaceBet() {
 
       const amountLamports = Math.round(amountSol * LAMPORTS_PER_SOL)
       const priceValue = Math.round(Number(predictedPrice))
-      const betIndex = 0
-      const [betPda] = getBetPda(
-        Number(state.roundNumber),
+      const roundNumber = Number(state.roundNumber)
+      // Program allows multiple bets per wallet via bet_index; never reuse an occupied PDA.
+      const betIndex = await findNextBetIndex(
+        connection,
+        roundNumber,
         wallet.publicKey,
-        betIndex,
+        Math.min(MAX_BETS_PER_ROUND, 64),
       )
+      const [betPda] = getBetPda(roundNumber, wallet.publicKey, betIndex)
 
       const signature = await program.methods
         .placeBet(new BN(priceValue), betIndex, new BN(amountLamports))
@@ -105,10 +139,10 @@ export default function PlaceBet() {
 
       setTotalBets(capacity.totalBets + 1)
       setRoundIsFull(capacity.totalBets + 1 >= capacity.maxBets)
-      setStatus(`Bet placed: ${signature}`)
+      setStatus(`Bet placed (index ${betIndex}): ${signature}`)
     } catch (error) {
       console.error(error)
-      setStatus(error instanceof Error ? error.message : 'Failed to place bet')
+      setStatus(formatPlaceBetError(error))
     } finally {
       setIsSubmitting(false)
     }

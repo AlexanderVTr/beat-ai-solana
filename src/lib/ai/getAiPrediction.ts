@@ -21,29 +21,50 @@ const SEARCH_DOMAINS: string[] = [
   'reuters.com/markets/currencies',
 ]
 
-/** Expected AI prediction payload — validated with zod (no regex scraping). */
+/**
+ * Zod used only for post-parse validation.
+ * Do not pass this directly to OpenAI strict json_schema — Zod→JSON can emit
+ * exclusiveMinimum / anyOf that some models reject.
+ */
 export const aiPredictionSchema = z.object({
-  price: z
-    .number()
-    .positive()
-    .finite()
-    .describe("Tomorrow's predicted BTC price in USD"),
-  confidence: z
-    .number()
-    .min(0)
-    .max(100)
-    .optional()
-    .describe('Confidence percentage 0–100'),
-  factors: z
-    .array(z.string())
-    .max(5)
-    .optional()
-    .describe('Key market factors behind the prediction'),
+  price: z.number().finite(),
+  confidence: z.number().min(0).max(100),
+  factors: z.array(z.string()).max(5),
 })
 
 export type AiPrediction = z.infer<typeof aiPredictionSchema>
 
+/**
+ * Explicit OpenAI strict JSON Schema: every property listed in `required`,
+ * no optional fields, no exclusiveMinimum, no anyOf-null.
+ */
+const aiPredictionJsonSchema = {
+  type: 'object',
+  properties: {
+    price: {
+      type: 'number',
+      description: "Tomorrow's predicted BTC price in USD",
+    },
+    confidence: {
+      type: 'number',
+      minimum: 0,
+      maximum: 100,
+      description: 'Confidence percentage 0–100',
+    },
+    factors: {
+      type: 'array',
+      items: { type: 'string' },
+      maxItems: 5,
+      description: 'Key market factors behind the prediction',
+    },
+  },
+  required: ['price', 'confidence', 'factors'],
+  additionalProperties: false,
+} as const
+
 const AI_MODEL = 'gpt-6.2-sol'
+/** Hard cap so admin UI cannot spin forever on LLM/tool stalls. */
+const AI_PREDICTION_TIMEOUT_MS = 60_000
 
 function createTools() {
   return [
@@ -69,17 +90,22 @@ function createResearchModel(tools: ReturnType<typeof createTools>) {
   return new ChatOpenAI({
     model: AI_MODEL,
     useResponsesApi: true,
+    timeout: AI_PREDICTION_TIMEOUT_MS,
+    maxRetries: 1,
   }).bindTools(tools)
 }
 
-/** Structured Outputs (json_schema) — supported by gpt-6.2-sol. */
+/** Structured Outputs via explicit JSON Schema (not Zod→JSON conversion). */
 function createStructuredPredictionModel() {
   return new ChatOpenAI({
     model: AI_MODEL,
     useResponsesApi: true,
-  }).withStructuredOutput(aiPredictionSchema, {
+    timeout: 30_000,
+    maxRetries: 1,
+  }).withStructuredOutput(aiPredictionJsonSchema, {
     name: 'btc_price_prediction',
     strict: true,
+    method: 'jsonSchema',
   })
 }
 
@@ -93,14 +119,42 @@ export function parseAiPrediction(payload: unknown): number {
     )
   }
 
+  if (!(parsed.data.price > 0)) {
+    throw new Error('AI prediction failed: price must be positive')
+  }
+
   return Math.round(parsed.data.price)
 }
 
-/**
- * Runs market research via tools, then extracts a zod-validated BTC price.
- * Throws on failure — never silently falls back to CoinGecko.
- */
-export async function getAiPrediction(): Promise<number> {
+async function withTimeout<T>(
+  promise: Promise<T>,
+  ms: number,
+  label: string,
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(
+            new Error(
+              `${label} timed out after ${Math.round(ms / 1000)}s. Check OPENAI_API_KEY / TAVILY_API_KEY and try again.`,
+            ),
+          )
+        }, ms)
+      }),
+    ])
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
+
+async function runAiPredictionPipeline(): Promise<number> {
+  if (!process.env.OPENAI_API_KEY?.trim()) {
+    throw new Error('AI prediction failed: OPENAI_API_KEY is not set')
+  }
+
   const tools = createTools()
   const toolNode = new ToolNode(tools)
   const model = createResearchModel(tools)
@@ -152,7 +206,7 @@ confidence (0-100), and 2-3 key factors.`),
     structuredPayload = await createStructuredPredictionModel().invoke([
       new SystemMessage(
         `Extract tomorrow's BTC USD price prediction into the JSON schema.
-The price field must be a number (USD). Do not invent unrelated fields.`,
+Always include price (number), confidence (0-100), and factors (string array).`,
       ),
       new HumanMessage(analysis),
     ])
@@ -165,4 +219,16 @@ The price field must be a number (USD). Do not invent unrelated fields.`,
   }
 
   return parseAiPrediction(structuredPayload)
+}
+
+/**
+ * Runs market research via tools, then extracts a zod-validated BTC price.
+ * Throws on failure — never silently falls back to CoinGecko.
+ */
+export async function getAiPrediction(): Promise<number> {
+  return withTimeout(
+    runAiPredictionPipeline(),
+    AI_PREDICTION_TIMEOUT_MS,
+    'AI prediction',
+  )
 }

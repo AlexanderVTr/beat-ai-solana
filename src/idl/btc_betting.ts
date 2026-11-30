@@ -92,14 +92,14 @@ export type BtcBetting = {
     {
       "name": "setAiPrediction",
       "discriminator": [
-        91,
-        170,
-        19,
-        72,
-        247,
-        183,
-        94,
-        95
+        168,
+        117,
+        242,
+        101,
+        84,
+        239,
+        90,
+        97
       ],
       "accounts": [
         {
@@ -121,14 +121,14 @@ export type BtcBetting = {
     {
       "name": "finishRound",
       "discriminator": [
-        166,
-        87,
         23,
-        122,
-        143,
-        88,
-        40,
-        219
+        104,
+        163,
+        186,
+        110,
+        225,
+        11,
+        242
       ],
       "accounts": [
         {
@@ -151,14 +151,14 @@ export type BtcBetting = {
     {
       "name": "resetRound",
       "discriminator": [
-        47,
-        221,
-        40,
-        148,
-        143,
-        146,
-        208,
-        99
+        199,
+        184,
+        226,
+        203,
+        15,
+        56,
+        59,
+        113
       ],
       "accounts": [
         {
@@ -175,14 +175,14 @@ export type BtcBetting = {
     {
       "name": "setBettingPeriod",
       "discriminator": [
-        180,
-        40,
-        62,
-        244,
+        206,
+        42,
+        117,
+        122,
+        106,
         138,
-        45,
-        103,
-        201
+        191,
+        23
       ],
       "accounts": [
         {
@@ -204,14 +204,14 @@ export type BtcBetting = {
     {
       "name": "setResultDelay",
       "discriminator": [
-        12,
-        88,
-        201,
-        44,
-        90,
-        11,
-        177,
-        66
+        116,
+        46,
+        46,
+        61,
+        203,
+        206,
+        98,
+        181
       ],
       "accounts": [
         {
@@ -235,14 +235,14 @@ export type BtcBetting = {
     {
       "name": "bet",
       "discriminator": [
-        142,
-        154,
-        180,
-        198,
-        76,
-        7,
-        159,
-        123
+        147,
+        23,
+        35,
+        59,
+        15,
+        75,
+        155,
+        32
       ]
     },
     {
@@ -254,8 +254,8 @@ export type BtcBetting = {
         172,
         248,
         99,
-        111,
-        150
+        134,
+        120
       ]
     }
   ],
@@ -263,40 +263,40 @@ export type BtcBetting = {
     {
       "name": "betPlaced",
       "discriminator": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8
+        88,
+        88,
+        145,
+        226,
+        126,
+        206,
+        32,
+        0
       ]
     },
     {
       "name": "newRoundStarted",
       "discriminator": [
-        9,
-        10,
-        11,
-        12,
-        13,
-        14,
-        15,
-        16
+        221,
+        75,
+        46,
+        241,
+        212,
+        127,
+        1,
+        184
       ]
     },
     {
       "name": "roundResolved",
       "discriminator": [
-        17,
-        18,
-        19,
-        20,
-        21,
-        22,
-        23,
-        24
+        204,
+        146,
+        253,
+        187,
+        8,
+        61,
+        75,
+        29
       ]
     }
   ],

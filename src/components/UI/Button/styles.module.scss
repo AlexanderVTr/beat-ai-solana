@@ -9,7 +9,8 @@
   cursor: pointer;
   transition:
     transform 0.15s ease,
-    background 0.15s ease;
+    background 0.15s ease,
+    opacity 0.15s ease;
   position: relative;
   overflow: hidden;
   letter-spacing: 0.02em;
@@ -29,6 +30,7 @@
     left: calc(var(--highlight-x, 90px) - 50px);
     border-radius: 50%;
     pointer-events: none;
+    transition: opacity 0.15s ease;
   }
 
   .content {
@@ -44,6 +46,10 @@
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
   }
 
   &:active:not(:disabled) {
@@ -85,7 +91,12 @@
   cursor: wait;
   pointer-events: none;
 
+  // Keep label invisible; spinner is the loading affordance.
   .content {
+    opacity: 0;
+  }
+
+  &::before {
     opacity: 0;
   }
 }
@@ -102,15 +113,27 @@
   height: 20px;
   margin-left: -10px;
   margin-top: -10px;
+  z-index: 2;
+  // Animate the wrapper so CSS-modules keyframe rewriting stays reliable.
+  animation: button-spin 0.75s linear infinite;
 
   svg {
+    display: block;
     width: 100%;
     height: 100%;
-    animation: spin 0.8s linear infinite;
+  }
+
+  circle {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    // Partial arc — a full ring looks frozen while rotating.
+    stroke-dasharray: 40 80;
   }
 }
 
-@keyframes spin {
+@keyframes button-spin {
   from {
     transform: rotate(0deg);
   }

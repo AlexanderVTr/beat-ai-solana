@@ -78,16 +78,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         }
         {...props}>
         {isLoading && (
-          <span className={styles.spinner}>
-            <svg viewBox='0 0 24 24'>
-              <circle
-                cx='12'
-                cy='12'
-                r='10'
-                fill='none'
-                stroke='currentColor'
-                strokeWidth='4'
-              />
+          <span className={styles.spinner} aria-hidden>
+            <svg viewBox='0 0 24 24' focusable='false'>
+              <circle cx='12' cy='12' r='9' />
             </svg>
           </span>
         )}
