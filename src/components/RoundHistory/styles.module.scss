@@ -1,0 +1,60 @@
+.section {
+  margin: 28px 0 8px;
+  padding: 18px 16px;
+  background: #052564;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+
+  h2 {
+    margin: 0 0 12px;
+    font-size: 1.1rem;
+    font-weight: 650;
+    text-align: center;
+  }
+}
+
+.muted {
+  margin: 0;
+  text-align: center;
+  opacity: 0.75;
+  font-size: 0.9rem;
+}
+
+.error {
+  margin: 0;
+  text-align: center;
+  color: #ffb4b4;
+  font-size: 0.9rem;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+
+  th,
+  td {
+    padding: 8px 10px;
+    text-align: left;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    white-space: nowrap;
+  }
+
+  th {
+    font-size: 0.75rem;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    opacity: 0.7;
+    font-weight: 600;
+  }
+
+  a {
+    color: #b7d8ff;
+    font-weight: 600;
+    text-decoration: underline;
+  }
+}

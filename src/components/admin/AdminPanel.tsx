@@ -18,6 +18,7 @@ import { useGameStateStream } from '@/lib/solana/useGameStateStream'
 import type { RoundPhase } from '@/lib/solana/gameStateSnapshot'
 import { Button } from '@/components/UI/Button'
 import { WalletButton } from '@/components/UI/WalletButton'
+import { AdminRoundHistory } from '@/components/admin/AdminRoundHistory'
 import styles from './AdminPanel.module.scss'
 
 type MessageKind = 'success' | 'error'
@@ -697,6 +698,8 @@ export function AdminPanel() {
           </div>
         </div>
       </section>
+
+      <AdminRoundHistory />
 
       <section className={`${styles.section} ${styles.dangerSection}`}>
         <h2>Danger Zone</h2>
